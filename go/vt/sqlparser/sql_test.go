@@ -338,6 +338,34 @@ func TestWalkPrepared(t *testing.T) {
 			q:        "select * from table_function(?,?)",
 			paramCnt: 2,
 		},
+		{
+			q:        "select a from t where b = ? union select a from u limit ? offset ?",
+			paramCnt: 3,
+		},
+		{
+			q:        "(select a from t where b = ? limit ?) union all (select a from u) order by a limit ? offset ?",
+			paramCnt: 4,
+		},
+		{
+			q:        "(select a from t) union (select a from u) order by a + ? limit ?",
+			paramCnt: 2,
+		},
+		{
+			q:        "with c as (select ? as a) select a from c union select a from u where b = ?",
+			paramCnt: 2,
+		},
+		{
+			q:        "with c as (select ? as a) (select a from c) union (select a from u) limit ?",
+			paramCnt: 2,
+		},
+		{
+			q:        "select a from t intersect select a from u except select a from v limit ?",
+			paramCnt: 1,
+		},
+		{
+			q:        "select a from t union (select a from u union select a from v limit ?) limit ?",
+			paramCnt: 2,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("prepare param count: %s", tt.q), func(t *testing.T) {
