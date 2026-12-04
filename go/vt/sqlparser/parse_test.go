@@ -474,6 +474,18 @@ var (
 			output: "with t as (select 1) select * from t",
 		},
 		{
+			input:  "with t (a, b) as (values row(1, 2), row(3, 4)) select * from t",
+			output: "with t (a, b) as (values row(1, 2), row(3, 4)) select * from t",
+		},
+		{
+			input:  "WITH t AS ((VALUES (1, 2))), u AS (SELECT * FROM t) SELECT * FROM u",
+			output: "with t as (values row(1, 2)), u as (select * from t) select * from u",
+		},
+		{
+			input:  "insert into x with recursive t (a) as (values row(1)) select a from t",
+			output: "insert into x with recursive t (a) as (values row(1)) select a from t",
+		},
+		{
 			input:  "select a from ((values (1, 2), ('a', 'b'))) as t (a, b)",
 			output: "select a from (values row(1, 2), row('a', 'b')) as t (a, b)",
 		},
