@@ -941,6 +941,15 @@ var (
 		}, {
 			input: "select /* in select */ 1 from t where a in (select 1 from t)",
 		}, {
+			input:  "select /* row constructor */ 1 from t where row(a, b) = row(1, 2)",
+			output: "select /* row constructor */ 1 from t where (a, b) = (1, 2)",
+		}, {
+			input:  "select /* row constructor */ row(1, 2) in (row(1, 2), row(3, 4)), row(a, row(b, c)) < row(1, (2, 3)) from t",
+			output: "select /* row constructor */ (1, 2) in ((1, 2), (3, 4)), (a, (b, c)) < (1, (2, 3)) from t",
+		}, {
+			input:  "select /* row constructor */ 1 from t where row(a, b) in (select a, b from t)",
+			output: "select /* row constructor */ 1 from t where (a, b) in (select a, b from t)",
+		}, {
 			input: "select /* not in */ 1 from t where a not in (b, c)",
 		}, {
 			input: "select /* like */ 1 from t where a like b",
@@ -8981,6 +8990,9 @@ var (
 	}, {
 		input:  "use db/",
 		output: "syntax error at position 8 near 'db'",
+	}, {
+		input:  "select row(1) from t",
+		output: "syntax error at position 14 near '1'",
 	}, {
 		input:  "select $ from t",
 		output: "syntax error at position 9 near '$'",
