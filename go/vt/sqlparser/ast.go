@@ -919,8 +919,12 @@ func (node *SetOp) walkSubtree(visit Visit) error {
 	}
 	return Walk(
 		visit,
+		node.With,
 		node.Left,
 		node.Right,
+		node.OrderBy,
+		node.Limit,
+		node.Into,
 	)
 }
 
