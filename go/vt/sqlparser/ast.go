@@ -570,16 +570,26 @@ func (q *QueryOpts) Format(buf *TrackedBuffer) {
 	}
 }
 
-// Lock represents a lock clause
+// Lock represents the locking clauses of a query block, such as FOR UPDATE OF t1 FOR SHARE OF t2 NOWAIT.
 type Lock struct {
-	Type   string     // The lock type string (e.g., " for update", " for update of t1, t2 skip locked")
-	Tables TableNames // Table names for FOR UPDATE OF clause (empty for regular FOR UPDATE)
+	Type    string       // The text of every clause (e.g., " for update", " for update of t1, t2 skip locked")
+	Tables  TableNames   // The tables named in the OF lists of every clause (empty if no clause has one)
+	Clauses []LockClause // Each clause, in order
+}
+
+// LockClause is one locking clause, such as FOR SHARE OF t NOWAIT or LOCK IN SHARE MODE.
+type LockClause struct {
+	Type   string     // The clause's text (e.g., " for share of t nowait")
+	Tables TableNames // The tables in its OF list. Empty if the clause applies to every table in the query block.
 }
 
 func newLock(lock interface{}) *Lock {
 	switch v := lock.(type) {
 	case string:
-		return &Lock{Type: v}
+		if v == "" {
+			return &Lock{}
+		}
+		return &Lock{Type: v, Clauses: []LockClause{{Type: v}}}
 	case *Lock:
 		return v
 	default:
