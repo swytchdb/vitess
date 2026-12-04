@@ -2239,6 +2239,13 @@ var (
 			input:  "create DEFINER=`nameUser`@`localhost` SQL SECURITY DEFINER view a as select current_timestamp()",
 			output: "create definer = `nameUser`@`localhost` sql security definer view a as select current_timestamp(0)",
 		}, {
+			// DEFINER = CURRENT_USER is the same as omitting DEFINER.
+			input:  "create definer = current_user view a as select 1",
+			output: "create view a as select 1",
+		}, {
+			input:  "create algorithm = merge DEFINER = CURRENT_USER() sql security invoker view a as select 1",
+			output: "create algorithm = merge sql security invoker view a as select 1",
+		}, {
 			input:  "create SQL SECURITY INVOKER view a as select current_timestamp()",
 			output: "create sql security invoker view a as select current_timestamp(0)",
 		},
@@ -2305,6 +2312,10 @@ var (
 		{
 			input:  "create definer=me trigger t1 before delete on foo for each row follows baz update xxy set x = old.y",
 			output: "create definer = `me`@`%` trigger t1 before delete on foo for each row follows baz update xxy set x = old.y",
+		},
+		{
+			input:  "create definer = current_user trigger t1 before delete on foo for each row follows baz update xxy set x = old.y",
+			output: "create trigger t1 before delete on foo for each row follows baz update xxy set x = old.y",
 		},
 		{
 			input:  "rename table a to b",
@@ -3329,6 +3340,9 @@ var (
 		}, {
 			input:  "create definer = me procedure p1(v1 int) select now()",
 			output: "create definer = `me`@`%` procedure p1 (in v1 int) select now()",
+		}, {
+			input:  "create definer = current_user() procedure p1(v1 int) select now()",
+			output: "create procedure p1 (in v1 int) select now()",
 		}, {
 			input:  "create definer = me procedure p1(v1 int) comment 'some_comment' not deterministic select now()",
 			output: "create definer = `me`@`%` procedure p1 (in v1 int) comment 'some_comment' not deterministic select now()",
@@ -4361,6 +4375,12 @@ var (
 		}, {
 			input:  "ALTER DEFINER = `newuser`@`localhost` EVENT myevent ON COMPLETION NOT PRESERVE;",
 			output: "alter definer = `newuser`@`localhost` event myevent on completion not preserve",
+		}, {
+			input:  "ALTER DEFINER = CURRENT_USER EVENT myevent ON COMPLETION NOT PRESERVE;",
+			output: "alter event myevent on completion not preserve",
+		}, {
+			input:  "CREATE DEFINER = CURRENT_USER() EVENT event1 ON SCHEDULE EVERY 1 DAY DO SELECT 1",
+			output: "create event event1 on schedule every 1 DAY do select 1",
 		}, {
 			input:  "SELECT * FROM information_schema.events;",
 			output: "select * from information_schema.`events`",

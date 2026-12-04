@@ -2591,6 +2591,11 @@ definer_opt:
   {
     $$ = $3.(AccountName).String()
   }
+| DEFINER '=' CURRENT_USER func_parens_opt
+  {
+    // An omitted DEFINER means the user creating the object, which is what CURRENT_USER is, so it's parsed the same way.
+    $$ = ""
+  }
 
 security_opt:
   {
