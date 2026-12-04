@@ -421,7 +421,7 @@ func tryCastStatement(v interface{}) Statement {
 %type <val> special_comment_mode
 %type <val> asc_desc_opt
 %type <val> limit_opt
-%type <val> lock_opt
+%type <val> lock_opt lock_clause_list lock_clause lock_strength locked_row_action_opt
 %type <val> ins_column
 %type <val> ins_column_list ins_column_list_opt column_list paren_column_list column_list_opt
 %type <val> opt_partition_clause partition_list
@@ -2373,7 +2373,7 @@ create_query_select_expression:
     }
     $1.(SelectStatement).SetOrderBy($2.(OrderBy))
     $1.(SelectStatement).SetLimit($3.(*Limit))
-    $1.(SelectStatement).SetLock($4.(string))
+    $1.(SelectStatement).SetLock($4)
     $$ = $1.(SelectStatement)
   }
 
@@ -2386,14 +2386,14 @@ create_query_expression:
     }
     $1.(SelectStatement).SetOrderBy($2.(OrderBy))
     $1.(SelectStatement).SetLimit($3.(*Limit))
-    $1.(SelectStatement).SetLock($4.(string))
+    $1.(SelectStatement).SetLock($4)
     $$ = $1.(SelectStatement)
   }
 | paren_select order_by_opt limit_opt lock_opt
   {
     $1.(SelectStatement).SetOrderBy($2.(OrderBy))
     $1.(SelectStatement).SetLimit($3.(*Limit))
-    $1.(SelectStatement).SetLock($4.(string))
+    $1.(SelectStatement).SetLock($4)
     $$ = $1.(SelectStatement)
   }
 
@@ -10532,60 +10532,72 @@ lock_opt:
   {
     $$ = ""
   }
-| FOR UPDATE
+| lock_clause_list
   {
-    $$ = ForUpdateStr
+    $$ = $1.(*Lock)
   }
-| FOR UPDATE SKIP LOCKED
+
+// A query block can have several locking clauses, such as FOR UPDATE OF t1 FOR SHARE OF t2. MySQL reports a table
+// named by more than one of them as a semantic error, not a syntax error.
+lock_clause_list:
+  lock_clause
   {
-    $$ = ForUpdateSkipLockedStr
+    c := $1.(LockClause)
+    $$ = &Lock{Type: c.Type, Tables: c.Tables, Clauses: []LockClause{c}}
   }
-| FOR UPDATE NOWAIT
+| lock_clause_list lock_clause
   {
-    $$ = ForUpdateNowaitStr
+    l := $1.(*Lock)
+    c := $2.(LockClause)
+    l.Type += c.Type
+    l.Tables = append(l.Tables, c.Tables...)
+    l.Clauses = append(l.Clauses, c)
+    $$ = l
   }
-| FOR UPDATE OF table_name_list
+
+lock_clause:
+  FOR lock_strength locked_row_action_opt
+  {
+    $$ = LockClause{Type: " for " + $2.(string) + $3.(string)}
+  }
+| FOR lock_strength OF table_name_list locked_row_action_opt
   {
     tables := $4.(TableNames)
     var tableNames []string
     for _, t := range tables {
       tableNames = append(tableNames, t.String())
     }
-    lockStr := ForUpdateOfStr + " " + strings.Join(tableNames, ", ")
-    $$ = &Lock{
-      Type: lockStr,
-      Tables: tables,
-    }
-  }
-| FOR UPDATE OF table_name_list SKIP LOCKED
-  {
-    tables := $4.(TableNames)
-    var tableNames []string
-    for _, t := range tables {
-      tableNames = append(tableNames, t.String())
-    }
-    lockStr := ForUpdateOfStr + " " + strings.Join(tableNames, ", ") + " skip locked"
-    $$ = &Lock{
-      Type: lockStr,
-      Tables: tables,
-    }
-  }
-| FOR UPDATE OF table_name_list NOWAIT
-  {
-    tables := $4.(TableNames)
-    var tableNames []string
-    for _, t := range tables {
-      tableNames = append(tableNames, t.String())
-    }
-    lockStr := ForUpdateOfStr + " " + strings.Join(tableNames, ", ") + " nowait"
-    $$ = &Lock{
-      Type: lockStr,
+    $$ = LockClause{
+      Type: " for " + $2.(string) + " of " + strings.Join(tableNames, ", ") + $5.(string),
       Tables: tables,
     }
   }
 | LOCK IN SHARE MODE
   {
-    $$ = ShareModeStr
+    $$ = LockClause{Type: ShareModeStr}
+  }
+
+lock_strength:
+  UPDATE
+  {
+    $$ = "update"
+  }
+| SHARE
+  {
+    $$ = "share"
+  }
+
+locked_row_action_opt:
+  {
+    $$ = ""
+  }
+| NOWAIT
+  {
+    $$ = " nowait"
+  }
+| SKIP LOCKED
+  {
+    $$ = " skip locked"
   }
 
 insert_data_alias:

@@ -5542,6 +5542,24 @@ end`,
 		}, {
 			input:  "select /* for update of multiple tables nowait */ 1 from t1, t2 for update of t1, t2 nowait",
 			output: "select /* for update of multiple tables nowait */ 1 from t1, t2 for update of t1, t2 nowait",
+		}, {
+			input: "select /* for share */ 1 from t for share",
+		}, {
+			input: "select /* for share skip locked */ 1 from t for share skip locked",
+		}, {
+			input: "select /* for share nowait */ 1 from t for share nowait",
+		}, {
+			input: "select /* for share of */ 1 from t1, t2 for share of t1, t2 nowait",
+		}, {
+			input: "select /* several locking clauses */ 1 from t1, t2, t3 for update of t1 for share of t2 skip locked for share of t3 nowait",
+		}, {
+			input: "select /* several locking clauses */ 1 from t1, t2 for update of t1 lock in share mode",
+		}, {
+			input: "(select /* for share after union */ 1 from t1) union (select 1 from t2) for share",
+		}, {
+			input: "create table t as select /* for share of in create */ 1 from t1 for share of t1",
+		}, {
+			input: "create table t as select /* for update of in create */ 1 from t1 for update of t1",
 		},
 	}
 )
@@ -5585,6 +5603,53 @@ func TestForUpdateOf(t *testing.T) {
 	for _, tcase := range forUpdateOfTests {
 		runParseTestCase(t, tcase)
 	}
+}
+
+func TestLockingClauses(t *testing.T) {
+	tests := []struct {
+		query string
+		want  *Lock
+	}{{
+		query: "select 1 from t",
+		want:  &Lock{},
+	}, {
+		query: "select 1 from t for update",
+		want:  &Lock{Type: " for update", Clauses: []LockClause{{Type: " for update"}}},
+	}, {
+		query: "select 1 from t lock in share mode",
+		want:  &Lock{Type: " lock in share mode", Clauses: []LockClause{{Type: " lock in share mode"}}},
+	}, {
+		query: "select 1 from t1, t2 for share of t1, t2 nowait",
+		want: &Lock{
+			Type:    " for share of t1, t2 nowait",
+			Tables:  TableNames{{Name: NewTableIdent("t1")}, {Name: NewTableIdent("t2")}},
+			Clauses: []LockClause{{Type: " for share of t1, t2 nowait", Tables: TableNames{{Name: NewTableIdent("t1")}, {Name: NewTableIdent("t2")}}}},
+		},
+	}, {
+		query: "select 1 from t1, t2, t3 for update of t1 for share skip locked for share of t2, t3",
+		want: &Lock{
+			Type:   " for update of t1 for share skip locked for share of t2, t3",
+			Tables: TableNames{{Name: NewTableIdent("t1")}, {Name: NewTableIdent("t2")}, {Name: NewTableIdent("t3")}},
+			Clauses: []LockClause{
+				{Type: " for update of t1", Tables: TableNames{{Name: NewTableIdent("t1")}}},
+				{Type: " for share skip locked"},
+				{Type: " for share of t2, t3", Tables: TableNames{{Name: NewTableIdent("t2")}, {Name: NewTableIdent("t3")}}},
+			},
+		},
+	}}
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			stmt, err := Parse(tt.query)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, stmt.(*Select).Lock)
+		})
+	}
+
+	// CREATE TABLE ... SELECT used to require that the locking clause have no OF list.
+	stmt, err := Parse("create table t as select 1 from t1 for update of t1")
+	require.NoError(t, err)
+	lock := stmt.(*DDL).OptSelect.Select.(*Select).Lock
+	assert.Equal(t, TableNames{{Name: NewTableIdent("t1")}}, lock.Tables)
 }
 
 func TestPipesAsConcatMode(t *testing.T) {
