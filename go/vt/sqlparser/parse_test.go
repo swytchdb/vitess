@@ -1336,6 +1336,14 @@ var (
 		}, {
 			input: "select /* interval keyword */ adddate('2008-01-02', interval 1 year) from t",
 		}, {
+			input: "select /* compound interval units */ d + interval '1.5' second_microsecond, d - interval '10:20.000100' minute_microsecond, d + interval '01:02:03.000004' hour_microsecond, d + interval '1 1:1:1.1' day_microsecond from t",
+		}, {
+			input: "select /* compound interval units */ d + interval '1-2' year_month, d + interval '1 2' day_hour, d + interval '1 1:1' day_minute, d + interval '1 1:1:1' day_second from t",
+		}, {
+			input: "select /* compound interval units */ d + interval '1:1' hour_minute, d + interval '1:1:1' hour_second, d + interval '1:1' minute_second from t",
+		}, {
+			input: "select /* compound interval units */ date_add(d, interval '1 2' day_hour), interval '1-2' year_month + d from t",
+		}, {
 			input:                      "select /* TIMESTAMPADD */ TIMESTAMPADD(MINUTE, 1, '2008-01-04') from t",
 			output:                     "select /* TIMESTAMPADD */ timestampadd(MINUTE, 1, '2008-01-04') from t",
 			useSelectExpressionLiteral: true,
