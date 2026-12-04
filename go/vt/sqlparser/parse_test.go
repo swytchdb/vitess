@@ -977,6 +977,18 @@ var (
 		}, {
 			input: "select /* is not false */ 1 from t where a is not false",
 		}, {
+			input:  "select /* is unknown */ 1 from t where a is unknown",
+			output: "select /* is unknown */ 1 from t where a is null",
+		}, {
+			input:  "select /* is not unknown */ 1 from t where a is not unknown",
+			output: "select /* is not unknown */ 1 from t where a is not null",
+		}, {
+			input:  "select /* is unknown on a comparison */ (a > 0) is unknown, not (a > 0) is not unknown from t",
+			output: "select /* is unknown on a comparison */ (a > 0) is null, not (a > 0) is not null from t",
+		}, {
+			input:  "select /* unknown as an identifier */ unknown from unknown",
+			output: "select /* unknown as an identifier */ `unknown` from `unknown`",
+		}, {
 			input: "select /* < */ 1 from t where a < b",
 		}, {
 			input: "select /* <= */ 1 from t where a <= b",
