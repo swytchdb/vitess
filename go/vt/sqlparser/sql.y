@@ -10131,6 +10131,14 @@ convert_type:
     ct.Scale = $2.(LengthScaleOption).Scale
     $$ = ct
   }
+| DEC decimal_length_opt
+  {
+    // DEC is a synonym for DECIMAL.
+    ct := &ConvertType{Type: "decimal"}
+    ct.Length = $2.(LengthScaleOption).Length
+    ct.Scale = $2.(LengthScaleOption).Scale
+    $$ = ct
+  }
 | DOUBLE
   {
     $$ = &ConvertType{Type: string($1)}

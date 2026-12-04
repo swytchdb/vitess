@@ -7641,6 +7641,14 @@ func TestConvert(t *testing.T) {
 			input: "select convert('abc', decimal) from t",
 		},
 		{
+			input:  "select convert('abc', dec(3, 4)), convert('abc', dec(4)), convert('abc', DEC) from t",
+			output: "select convert('abc', decimal(3, 4)), convert('abc', decimal(4)), convert('abc', decimal) from t",
+		},
+		{
+			input:  "select cast('abc' as dec(3, 4)), cast('abc' as dec) from t",
+			output: "select cast('abc' as decimal(3, 4)), cast('abc' as decimal) from t",
+		},
+		{
 			input: "select convert('abc', date) from t",
 		},
 		{
