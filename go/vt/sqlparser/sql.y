@@ -10719,6 +10719,11 @@ tuple_expression:
       $$ = $1.(ValTuple)
     }
   }
+// MySQL's row constructor. Unlike a parenthesized list, it needs at least two expressions.
+| ROW openb expression ',' expression_list closeb
+  {
+    $$ = append(ValTuple{tryCastExpr($3)}, $5.(Exprs)...)
+  }
 
 assignment_list:
   assignment_expression
