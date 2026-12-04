@@ -9219,6 +9219,15 @@ is_suffix:
   {
     $$ = IsNotFalseStr
   }
+// MySQL treats IS [NOT] UNKNOWN as a synonym for IS [NOT] NULL, and stores it that way in view definitions.
+| UNKNOWN
+  {
+    $$ = IsNullStr
+  }
+| NOT UNKNOWN
+  {
+    $$ = IsNotNullStr
+  }
 
 compare:
   '='
