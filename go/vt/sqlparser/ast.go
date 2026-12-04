@@ -5391,7 +5391,6 @@ type CommonTableExpr struct {
 }
 
 func (e *CommonTableExpr) Format(buf *TrackedBuffer) {
-	sq := e.AliasedTableExpr.Expr.(*Subquery)
 	as := e.AliasedTableExpr.As
 
 	var cols strings.Builder
@@ -5406,7 +5405,12 @@ func (e *CommonTableExpr) Format(buf *TrackedBuffer) {
 		cols.WriteString(") ")
 	}
 
-	buf.Myprintf("%v %sas %v", as, cols.String(), sq)
+	// A Subquery formats its own parentheses, but a ValuesStatement doesn't.
+	if values, ok := e.AliasedTableExpr.Expr.(*ValuesStatement); ok {
+		buf.Myprintf("%v %sas (%v)", as, cols.String(), values)
+		return
+	}
+	buf.Myprintf("%v %sas %v", as, cols.String(), e.AliasedTableExpr.Expr)
 }
 
 func (e *CommonTableExpr) walkSubtree(visit Visit) error {
