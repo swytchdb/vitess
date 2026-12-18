@@ -3346,6 +3346,9 @@ var (
 			input:  "CREATE DEFINER=`root`@`localhost` FUNCTION f2() RETURNS INT DETERMINISTIC RETURN 1",
 			output: "create definer = `root`@`localhost` function f2 () returns INT deterministic return 1",
 		}, {
+			input:  "create function if not exists f1() returns int return 1",
+			output: "create function if not exists f1 () returns int return 1",
+		}, {
 			input:  "create function mydb.f1(x int, y varchar(20) charset utf8mb4 collate utf8mb4_0900_ai_ci) returns varchar(50) charset utf8mb4 deterministic return concat(y, x)",
 			output: "create function mydb.f1 (x int, y varchar(20) character set utf8mb4 collate utf8mb4_0900_ai_ci) returns varchar(50) character set utf8mb4 deterministic return concat(y, x)",
 		}, {

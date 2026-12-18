@@ -2507,7 +2507,11 @@ func (node *DDL) Format(buf *TrackedBuffer) {
 			if fn.Definer != "" {
 				sb.WriteString(fmt.Sprintf("definer = %s ", fn.Definer))
 			}
-			sb.WriteString(fmt.Sprintf("function %s (", fn.FuncName))
+			sb.WriteString("function ")
+			if node.IfNotExists {
+				sb.WriteString("if not exists ")
+			}
+			sb.WriteString(fmt.Sprintf("%s (", fn.FuncName))
 			for i, param := range fn.Params {
 				if i > 0 {
 					sb.WriteString(", ")

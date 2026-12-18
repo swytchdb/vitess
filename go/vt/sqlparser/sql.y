@@ -1511,26 +1511,27 @@ create_statement:
       },
     }
   }
-| CREATE definer_opt FUNCTION procedure_name '(' func_param_list_opt ')' returns_keyword column_type charset_opt collate_opt characteristic_list_opt lexer_old_position special_comment_mode function_body_statement lexer_position
+| CREATE definer_opt FUNCTION not_exists_opt procedure_name '(' func_param_list_opt ')' returns_keyword column_type charset_opt collate_opt characteristic_list_opt lexer_old_position special_comment_mode function_body_statement lexer_position
   {
-    procName := $4.(ProcedureName)
+    procName := $5.(ProcedureName)
     funcName := FunctionName{Name: procName.Name, Qualifier: procName.Qualifier}
-    retType := $9.(ColumnType)
-    retType.Charset = $10.(string)
-    retType.Collate = $11.(string)
+    retType := $10.(ColumnType)
+    retType.Charset = $11.(string)
+    retType.Collate = $12.(string)
     $$ = &DDL{
       Action: CreateStr,
+      IfNotExists: $4.(int) != 0,
       FunctionSpec: &FunctionSpec{
         FuncName: funcName,
         Definer: $2.(string),
-        Params: $6.([]FunctionParam),
+        Params: $7.([]FunctionParam),
         ReturnType: retType,
-        Characteristics: $12.([]Characteristic),
-        Body: tryCastStatement($15),
+        Characteristics: $13.([]Characteristic),
+        Body: tryCastStatement($16),
       },
-      SpecialCommentMode: $14.(bool),
-      SubStatementPositionStart: $13.(int),
-      SubStatementPositionEnd: $16.(int) - 1,
+      SpecialCommentMode: $15.(bool),
+      SubStatementPositionStart: $14.(int),
+      SubStatementPositionEnd: $17.(int) - 1,
       Auth: AuthInformation{
         AuthType: AuthType_CREATE_ROUTINE,
         TargetType: AuthTargetType_DatabaseIdentifiers,
